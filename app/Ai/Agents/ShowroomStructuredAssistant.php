@@ -24,7 +24,7 @@ use Laravel\Ai\Promptable;
 use Stringable;
 
 #[MaxSteps(6)]
-#[MaxTokens(1200)]
+#[MaxTokens(2600)]
 #[Temperature(0.25)]
 class ShowroomStructuredAssistant implements Agent, Conversational, HasStructuredOutput, HasTools
 {
@@ -45,6 +45,14 @@ class ShowroomStructuredAssistant implements Agent, Conversational, HasStructure
             'pageContextSummary' => $this->pageContextSummary,
         ])->instructions()
             ."\n\nBắt buộc trả về đúng JSON Schema có cấu trúc: reply_markdown, intent, lead_level, recommended_product_ids (chỉ ID tồn tại trong ngữ cảnh/DB), recommended_service_package (khớp chính xác 1 trong 4 gói dịch vụ nếu intent=service_booking), và prefill_booking.";
+    }
+
+    /**
+     * Dynamic output token ceiling ensuring JSON wrapper plus full Vietnamese Markdown fit cleanly.
+     */
+    public function maxTokens(): int
+    {
+        return max(1400, (int) config('showroom_ai.max_output_tokens', 2400) + 200);
     }
 
     /**

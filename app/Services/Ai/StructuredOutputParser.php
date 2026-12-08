@@ -47,6 +47,7 @@ class StructuredOutputParser
     public function geminiGenerationConfig(): array
     {
         return [
+            'maxOutputTokens' => max(1400, (int) config('showroom_ai.max_output_tokens', 2400) + 200),
             'responseMimeType' => 'application/json',
             'responseSchema' => [
                 'type' => 'OBJECT',

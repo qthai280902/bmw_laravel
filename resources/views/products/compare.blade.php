@@ -96,7 +96,7 @@
                                 <tr class="group transition-colors hover:bg-zinc-900/50">
                                     <td class="border-b border-zinc-900 px-6 py-5">
                                         <span class="text-xs font-black uppercase tracking-[0.22em] text-zinc-500 transition-colors group-hover:text-white">
-                                            {{ \Illuminate\Support\Str::headline($specKey) }}
+                                            {{ \App\Models\Product::translateSpecKey((string) $specKey) }}
                                         </span>
                                     </td>
                                     @foreach($values as $value)
@@ -114,4 +114,34 @@
             @endif
         </div>
     </div>
+
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const rawIds = (params.get('ids') || '').trim();
+            const isServerEmpty = {{ $products->isEmpty() ? 'true' : 'false' }};
+
+            if (!rawIds && typeof window.getComparisonIds === 'function') {
+                const storedIds = window.getComparisonIds()
+                    .map((id) => parseInt(id, 10))
+                    .filter((id) => Number.isInteger(id) && id > 0);
+                const uniqueIds = Array.from(new Set(storedIds)).slice(0, 4);
+
+                if (uniqueIds.length >= 1) {
+                    const targetUrl = @js(route('products.compare', [], false)) + '?ids=' + uniqueIds.join(',');
+                    window.location.replace(targetUrl);
+                    return;
+                }
+            }
+
+            if (rawIds && isServerEmpty) {
+                try {
+                    localStorage.removeItem('bmw_comparison_ids');
+                    window.dispatchEvent(new CustomEvent('comparison-updated', { detail: [] }));
+                } catch (error) {
+                    void error;
+                }
+            }
+        })();
+    </script>
 </x-app-layout>

@@ -48,7 +48,12 @@ class ProductObserver
     {
         $this->cacheService()->flushCatalog();
 
-        if (self::$deferSyncToQueue || ! $this->embeddingService->isEnabled() || $product->is_active !== true) {
+        $changedColumns = array_keys($product->getChanges());
+        $onlyStockUpdated = ! $product->wasRecentlyCreated
+            && $changedColumns !== []
+            && empty(array_diff($changedColumns, ['stock', 'updated_at']));
+
+        if ($onlyStockUpdated || self::$deferSyncToQueue || ! $this->embeddingService->isEnabled() || $product->is_active !== true) {
             return;
         }
 

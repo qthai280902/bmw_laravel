@@ -111,6 +111,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Admin Convenience Entry Redirects
+    Route::get('/admin', static fn () => redirect()->route('dashboard'))->name('admin.entry');
+    Route::get('/admin/dashboard', static fn () => redirect()->route('dashboard'))->name('admin.dashboard.redirect');
+
     // Admin Routes
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         // Content & Marketing Portal (admin + marketing)

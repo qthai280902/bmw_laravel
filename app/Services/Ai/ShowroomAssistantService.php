@@ -829,6 +829,7 @@ class ShowroomAssistantService
 
         if ($answer !== '') {
             $answer = $this->sanitizeAndRepairMarkdownLinks($answer, $context);
+            $answer = $this->sanitizeTruncatedMarkdown($answer);
             $suggestions = $this->suggestionsFor($message, $context, $answer, $structured);
         }
 
@@ -1809,7 +1810,7 @@ PROMPT;
     public function sanitizeAndRepairMarkdownLinks(string $answer, array $context = []): string
     {
         if (! str_contains($answer, '[')) {
-            return $answer;
+            return $this->sanitizeTruncatedMarkdown($answer);
         }
 
         $activeProducts = Product::query()
@@ -1852,11 +1853,70 @@ PROMPT;
         );
 
         $cleaned = is_string($repaired) ? $repaired : $answer;
-        // Strip any dangling empty []() or unclosed [Label]( artifacts
+        // Strip any dangling empty []() or unclosed [Label]( artifacts and repair truncated Markdown tails
         $cleaned = preg_replace('/\[\s*\]\s*\(\s*\)/u', '', $cleaned) ?? $cleaned;
         $cleaned = preg_replace('/\[([^\[\]\n]{1,120})\]\(\s*$/u', '**$1**', $cleaned) ?? $cleaned;
 
-        return trim($cleaned);
+        return $this->sanitizeTruncatedMarkdown($cleaned);
+    }
+
+    /**
+     * Clean truncated or unbalanced Markdown fragments at the tail of an AI reply.
+     */
+    public function sanitizeTruncatedMarkdown(string $text): string
+    {
+        $cleaned = trim($text);
+        if ($cleaned === '') {
+            return '';
+        }
+
+        $cleaned = preg_replace('/\[\s*\]\s*\(\s*\)/u', '', $cleaned) ?? $cleaned;
+
+        // Convert unclosed "[Label](partial-url" at end of output into bold label
+        $cleaned = preg_replace_callback(
+            '/\[([^\[\]\n]{1,120})\]\(\s*[^()\n]*$/u',
+            static function (array $matches): string {
+                $plainLabel = trim(preg_replace('/\*{1,2}/', '', $matches[1]) ?? $matches[1]);
+
+                return $plainLabel !== '' ? "**{$plainLabel}**" : '';
+            },
+            $cleaned
+        ) ?? $cleaned;
+
+        // Strip trailing unclosed "[" fragment (e.g., "...hai phân khúc ô tô Sedan và [mô")
+        $strippedUnclosedBracket = false;
+        if (preg_match('/\[[^\[\]\n]*$/u', $cleaned) === 1) {
+            $cleaned = preg_replace('/\[[^\[\]\n]*$/u', '', $cleaned) ?? $cleaned;
+            $cleaned = rtrim($cleaned);
+            $cleaned = preg_replace('/(?:[,:;\-–(]+|\s+(?:và|hoặc|với|cùng|như|tại|ở|về|cho|trên|theo|của))\s*$/ui', '', $cleaned) ?? $cleaned;
+            $cleaned = rtrim($cleaned);
+            $strippedUnclosedBracket = true;
+        }
+
+        if ($strippedUnclosedBracket && $cleaned !== '' && preg_match('/[.!?…»"\')]\s*$/u', $cleaned) !== 1) {
+            $cleaned .= '.';
+        }
+
+        // Balance unmatched "**" markers
+        $boldMatches = preg_match_all('/\*\*/', $cleaned);
+        if (is_int($boldMatches) && $boldMatches % 2 === 1) {
+            $cleaned = preg_replace('/\*\*([^*]*)$/u', '$1', $cleaned, 1) ?? $cleaned;
+        }
+
+        // Balance unmatched "__" markers
+        $underscoreMatches = preg_match_all('/__/', $cleaned);
+        if (is_int($underscoreMatches) && $underscoreMatches % 2 === 1) {
+            $cleaned = preg_replace('/__([^_]*)$/u', '$1', $cleaned, 1) ?? $cleaned;
+        }
+
+        // Balance unmatched inline backticks (ignoring triple backtick code blocks)
+        $withoutFences = str_replace('```', '', $cleaned);
+        $inlineBackticks = substr_count($withoutFences, '`');
+        if ($inlineBackticks % 2 === 1) {
+            $cleaned = preg_replace('/(?<!`)`(?!`)([^`]*)$/u', '$1', $cleaned, 1) ?? $cleaned;
+        }
+
+        return trim((string) (preg_replace('/[ \t]{2,}/', ' ', $cleaned) ?? $cleaned));
     }
 
     /**

@@ -42,16 +42,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (! $this->app->runningUnitTests() && ($appUrl = config('app.url'))) {
-            $isHttps = str_starts_with($appUrl, 'https://');
-
-            if ($isHttps || $this->app->runningInConsole()) {
-                URL::forceRootUrl($appUrl);
-            }
-
-            if ($isHttps) {
-                URL::forceScheme('https');
-            }
+        if (! $this->app->runningUnitTests()) {
+            self::configureForcedUrls(
+                appUrl: is_string(config('app.url')) ? config('app.url') : null,
+                isProduction: $this->app->environment('production'),
+                runningInConsole: $this->app->runningInConsole(),
+            );
         }
 
         Model::preventLazyLoading(! $this->app->isProduction());
@@ -89,8 +85,59 @@ class AppServiceProvider extends ServiceProvider
         Appointment::observe(AppointmentObserver::class);
 
         Event::subscribe(AdminActivitySubscriber::class);
+    }
 
-        if ($this->app->environment('production')) {
+    /**
+     * Normalize root URL by stripping redundant default ports (:443/:80) and trailing slashes.
+     */
+    public static function normalizeRootUrl(?string $url, bool $forceHttps = false): ?string
+    {
+        if (! is_string($url)) {
+            return null;
+        }
+
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $parts = parse_url($trimmed);
+        if (! is_array($parts) || empty($parts['host'])) {
+            return null;
+        }
+
+        $scheme = $forceHttps
+            ? 'https'
+            : strtolower((string) ($parts['scheme'] ?? 'http'));
+        $host = strtolower((string) $parts['host']);
+        $port = isset($parts['port']) ? (int) $parts['port'] : null;
+
+        $isDefaultPort = ($scheme === 'https' && $port === 443)
+            || ($scheme === 'http' && $port === 80);
+
+        $portSuffix = ($port !== null && ! $isDefaultPort) ? ':'.$port : '';
+        $path = rtrim((string) ($parts['path'] ?? ''), '/');
+
+        return "{$scheme}://{$host}{$portSuffix}{$path}";
+    }
+
+    /**
+     * Configure canonical root URL and HTTPS scheme across HTTP and CLI/Queue contexts.
+     */
+    public static function configureForcedUrls(?string $appUrl, bool $isProduction, bool $runningInConsole): void
+    {
+        $isHttps = is_string($appUrl) && str_starts_with(trim($appUrl), 'https://');
+        $parsedHost = is_string($appUrl) ? strtolower((string) parse_url(trim($appUrl), PHP_URL_HOST)) : '';
+        $isLocalHost = in_array($parsedHost, ['localhost', '127.0.0.1'], true);
+        $shouldForceHttps = $isHttps || $isProduction;
+
+        $normalized = self::normalizeRootUrl($appUrl, $isHttps);
+
+        if ($normalized !== null && ($isHttps || $runningInConsole || ($isProduction && ! $isLocalHost))) {
+            URL::forceRootUrl($normalized);
+        }
+
+        if ($shouldForceHttps) {
             URL::forceScheme('https');
         }
     }

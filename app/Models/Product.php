@@ -44,21 +44,68 @@ class Product extends Model
      */
     public const SPEC_TRANSLATIONS = [
         'Engine' => 'Động cơ',
+        'engine' => 'Động cơ',
         'Horsepower' => 'Công suất tối đa',
+        'power' => 'Công suất cực đại',
+        'Max_Power_RPM' => 'Công suất cực đại (vòng/phút)',
         'Torque' => 'Mô-men xoắn',
+        'torque' => 'Mô-men xoắn cực đại',
+        'Max_Torque_RPM' => 'Mô-men xoắn cực đại (vòng/phút)',
         '0-100km/h' => 'Tăng tốc 0-100km/h',
+        'Zero_To_Hundred' => 'Tăng tốc 0–100 km/h',
+        'acceleration' => 'Tăng tốc (0–100 km/h)',
         '0-60mph' => 'Tăng tốc 0-60mph',
         'Top Speed' => 'Tốc độ tối đa',
+        'Top_Speed_KMH' => 'Tốc độ tối đa',
+        'top_speed' => 'Tốc độ tối đa',
         'Drivetrain' => 'Hệ dẫn động',
+        'Drive_Type' => 'Hệ dẫn động',
+        'drivetrain' => 'Hệ dẫn động',
         'Transmission' => 'Hộp số',
+        'Transmission_Type' => 'Hộp số',
+        'transmission' => 'Hộp số',
         'Fuel Consumption' => 'Tiêu thụ nhiên liệu',
+        'fuel_consumption' => 'Tiêu hao nhiên liệu',
         'Range' => 'Quãng đường di chuyển',
+        'range' => 'Tầm hoạt động (WLTP)',
         'Battery Capacity' => 'Dung lượng pin',
+        'battery' => 'Dung lượng pin',
         'Seat Height' => 'Chiều cao yên',
+        'seat_height' => 'Chiều cao yên xe',
         'Dry Weight' => 'Trọng lượng khô',
+        'Curb_Weight' => 'Trọng lượng không tải',
+        'Weight' => 'Trọng lượng',
+        'weight' => 'Trọng lượng',
+        'Length_Width_Height' => 'Kích thước (D × R × C)',
+        'Wheelbase' => 'Chiều dài cơ sở',
         'Fuel Tank' => 'Dung tích bình xăng',
+        'Fuel_Tank_Cap' => 'Dung tích bình xăng',
         'Displacement' => 'Dung tích xy-lanh',
         'Luxury Features' => 'Tiện nghi cao cấp',
+        'Material' => 'Chất liệu',
+        'material' => 'Chất liệu chế tác',
+        'Compatibility' => 'Tương thích dòng xe',
+        'compatibility' => 'Tương thích dòng xe',
+        'Parts' => 'Thành phần bộ sản phẩm',
+        'Warranty' => 'Bảo hành',
+        'warranty' => 'Chế độ bảo hành',
+        'origin' => 'Xuất xứ chính hãng',
+        'Features' => 'Tính năng nổi bật',
+        'Sizes' => 'Kích cỡ',
+        'Size' => 'Kích thước',
+        'Colors' => 'Màu sắc',
+        'Color' => 'Màu sắc',
+        'Finish' => 'Hoàn thiện bề mặt',
+        'Capacity' => 'Dung tích',
+        'Storage' => 'Bộ nhớ lưu trữ',
+        'Resolution' => 'Độ phân giải',
+        'Field_of_View' => 'Góc quay',
+        'Protection' => 'Chuẩn bảo vệ',
+        'Certification' => 'Chứng nhận an toàn',
+        'Shell' => 'Vỏ bảo vệ',
+        'Control' => 'Điều khiển',
+        'Lock' => 'Khóa an toàn',
+        'Zones' => 'Vùng chiếu sáng',
     ];
 
     /**
@@ -335,6 +382,36 @@ class Product extends Model
     }
 
     /**
+     * Translate a raw product specification key into a clean Vietnamese showroom label.
+     */
+    public static function translateSpecKey(string $key): string
+    {
+        $trimmed = trim($key);
+
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (isset(self::SPEC_TRANSLATIONS[$trimmed])) {
+            return self::SPEC_TRANSLATIONS[$trimmed];
+        }
+
+        static $lowerMap = null;
+        if ($lowerMap === null) {
+            $lowerMap = [];
+            foreach (self::SPEC_TRANSLATIONS as $rawKey => $label) {
+                $lowerMap[Str::lower((string) $rawKey)] = $label;
+                $lowerMap[Str::lower(str_replace([' ', '-'], '_', (string) $rawKey))] = $label;
+            }
+        }
+
+        $lowered = Str::lower($trimmed);
+        $underscored = Str::lower(str_replace([' ', '-'], '_', $trimmed));
+
+        return $lowerMap[$lowered] ?? $lowerMap[$underscored] ?? Str::headline($trimmed);
+    }
+
+    /**
      * Get the translated specifications.
      *
      * @return array<string, string|array<int, string>>
@@ -345,7 +422,7 @@ class Product extends Model
         $specs = $this->specifications ?? [];
 
         foreach ($specs as $key => $value) {
-            $translatedKey = self::SPEC_TRANSLATIONS[$key] ?? $key;
+            $translatedKey = self::translateSpecKey((string) $key);
             $translated[$translatedKey] = $value;
         }
 

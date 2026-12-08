@@ -159,13 +159,15 @@ class Phase40ManualQaFixesAndStrictWorkflowTest extends TestCase
             'email' => 'thai@bmw.com',
         ]);
 
+        $baseSlot = Carbon::now('Asia/Ho_Chi_Minh')->addDays(3)->setTime(9, 0);
+
         $appointment = Appointment::create([
             'guest_name' => 'Trần Thanh Tùng',
             'guest_phone' => '0902404002',
             'guest_email' => 'tung.tran40@customer.vn',
             'product_id' => $car->id,
             'type' => AppointmentType::TestDrive,
-            'appointment_date' => Carbon::parse('2026-12-02 09:00:00', 'Asia/Ho_Chi_Minh')->utc(),
+            'appointment_date' => $baseSlot->copy()->utc(),
             'status' => AppointmentStatus::Pending,
         ]);
 
@@ -173,7 +175,7 @@ class Phase40ManualQaFixesAndStrictWorkflowTest extends TestCase
         $v1UpdateUrl = $appointment->temporaryManageUpdateUrl();
 
         // Customer reschedules -> v=2, reschedule_pending_review = true
-        $newSlot = Carbon::parse('2026-12-04 14:30:00', 'Asia/Ho_Chi_Minh')->format('Y-m-d H:i');
+        $newSlot = $baseSlot->copy()->addDays(2)->setTime(14, 30)->format('Y-m-d H:i');
         $this->post($v1UpdateUrl, [
             'action' => 'reschedule',
             'new_appointment_date' => $newSlot,

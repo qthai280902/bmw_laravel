@@ -18,7 +18,7 @@ use Laravel\Ai\Promptable;
 use Stringable;
 
 #[MaxSteps(6)]
-#[MaxTokens(1100)]
+#[MaxTokens(2400)]
 #[Temperature(0.3)]
 class ShowroomAssistant implements Agent, Conversational, HasTools
 {
@@ -72,7 +72,7 @@ class ShowroomAssistant implements Agent, Conversational, HasTools
                 - Yêu cầu báo giá & tư vấn: {$quoteUrl} hoặc {$consultUrl}
                 - Phụ kiện chính hãng: {$accessoriesUrl}
                 - Bài viết & ưu đãi: {$articlesUrl}, /tim-hieu-them/{slug} và {$offersUrl}
-                Trả lời tiếng Việt ngắn gọn, rõ ý, đẳng cấp BMW.
+                Trả lời tiếng Việt ngắn gọn (khoảng 180–250 từ khi so sánh nhiều xe), rõ ý, hoàn thiện trọn câu, luôn đóng đủ dấu ngoặc Markdown và đẳng cấp BMW.
                 PROMPT;
 
         if (filled($this->pageContextSummary)) {
@@ -80,6 +80,14 @@ class ShowroomAssistant implements Agent, Conversational, HasTools
         }
 
         return $baseInstructions;
+    }
+
+    /**
+     * Dynamic output token ceiling read by Laravel AI TextGenerationOptions.
+     */
+    public function maxTokens(): int
+    {
+        return max(1200, (int) config('showroom_ai.max_output_tokens', 2400));
     }
 
     /**

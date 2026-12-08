@@ -137,9 +137,9 @@
         x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="translate-y-0"
         x-transition:leave-end="translate-y-full"
-        class="fixed bottom-0 left-0 right-0 z-[60] bg-zinc-950 border-t border-zinc-800 py-6 px-4 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]"
+        class="fixed bottom-0 left-0 right-0 z-[60] bg-zinc-950 border-t border-zinc-800 py-5 sm:py-6 px-4 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]"
         style="display: none;">
-            <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 pr-20 sm:pr-56 lg:pr-64">
                 <div class="flex items-center gap-6">
                     <div class="flex -space-x-3 overflow-hidden">
                         <template x-for="id in ids" :key="id">

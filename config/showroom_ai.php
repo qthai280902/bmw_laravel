@@ -8,6 +8,7 @@ return [
     'max_context_products' => env('AI_ASSISTANT_MAX_CONTEXT_PRODUCTS', 30),
     'max_context_articles' => env('AI_ASSISTANT_MAX_CONTEXT_ARTICLES', 5),
     'max_history_messages' => (int) env('AI_ASSISTANT_MAX_HISTORY_MESSAGES', 14),
+    'max_output_tokens' => max(1200, (int) env('AI_ASSISTANT_MAX_OUTPUT_TOKENS', 2400)),
     'history_ttl_hours' => (int) env('AI_ASSISTANT_HISTORY_TTL_HOURS', 1440),
     'timeout_seconds' => (int) env('AI_ASSISTANT_TIMEOUT_SECONDS', env('AI_ASSISTANT_TIMEOUT', 20)),
     'gemini_keys' => [

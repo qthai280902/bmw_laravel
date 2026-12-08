@@ -260,6 +260,8 @@ class Phase24SemanticRagEmbeddingTest extends TestCase
                 'showroom_ai.embeddings.api_token' => null,
             ]);
 
+            config(['showroom_ai.embeddings.enabled' => true]);
+
             Http::fake([
                 'https://api.cloudflare.com/client/v4/accounts/*' => function (HttpRequest $request) {
                     $inputs = $request['input'] ?? [];
@@ -317,7 +319,7 @@ class Phase24SemanticRagEmbeddingTest extends TestCase
 
         try {
             config([
-                'showroom_ai.embeddings.enabled' => true,
+                'showroom_ai.embeddings.enabled' => false,
                 'showroom_ai.embeddings.accounts_list' => 'acc-hybrid:tok-hybrid',
                 'showroom_ai.embeddings.numbered_accounts' => [],
                 'showroom_ai.embeddings.account_id' => null,
@@ -383,6 +385,8 @@ class Phase24SemanticRagEmbeddingTest extends TestCase
                 'embedding' => [0.94, 0.06, 0.0],
                 'embedding_hash' => str_repeat('c', 64),
             ])->saveQuietly();
+
+            config(['showroom_ai.embeddings.enabled' => true]);
 
             Http::fake([
                 'https://api.cloudflare.com/client/v4/accounts/*' => Http::response([

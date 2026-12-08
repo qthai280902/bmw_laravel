@@ -1324,10 +1324,32 @@ window.aiAssistantWidget = (configOrEl) => {
             return validUrl ? `[${label}](${validUrl})` : `**${label}**`;
         });
 
-        cleanedText = cleanedText.replace(/\[([^\[\]\n]{1,120})\]\(\s*$/g, (match, rawLabel) => {
+        cleanedText = cleanedText.replace(/\[\s*\]\s*\(\s*\)/g, '');
+
+        cleanedText = cleanedText.replace(/\[([^\[\]\n]{1,120})\]\(\s*[^()\n]*$/g, (match, rawLabel) => {
             const label = String(rawLabel || '').replace(/\*{1,2}/g, '').trim();
             return label ? `**${label}**` : '';
         });
+
+        if (/\[[^\[\]\n]*$/.test(cleanedText)) {
+            cleanedText = cleanedText
+                .replace(/\[[^\[\]\n]*$/, '')
+                .replace(/(?:[,:;\-–(]+|\s+(?:và|hoặc|với|cùng|như|tại|ở|về|cho|trên|theo|của))\s*$/i, '')
+                .trim();
+            if (cleanedText && !/[.!?…»"')]$/.test(cleanedText)) {
+                cleanedText += '.';
+            }
+        }
+
+        const boldTokens = cleanedText.match(/\*\*/g) || [];
+        if (boldTokens.length % 2 === 1) {
+            cleanedText = cleanedText.replace(/\*\*([^*]*)$/, '$1');
+        }
+
+        const backtickTokens = cleanedText.replace(/```/g, '').match(/`/g) || [];
+        if (backtickTokens.length % 2 === 1) {
+            cleanedText = cleanedText.replace(/`([^`]*)$/, '$1');
+        }
 
         cleanedText = cleanedText.replace(/(^|[\s("'\[])(\/(?!\/)[^\s<>()]+)/g, (match, prefix, rawHref) => {
             const trailing = rawHref.match(/[.,;:!?]+$/)?.[0] || '';
